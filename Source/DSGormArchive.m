@@ -343,8 +343,18 @@ static NSString *const DSToolTipHelpKey = @"NSToolTipHelpKey";
     id ownerClass = nameTable[DSOwnerName];
     if ([ownerClass isKindOfClass:[NSString class]]) document.owner.className = ownerClass;
 
-    // Names first, so that top-level objects and their views keep them.
-    for (NSString *name in nameTable) {
+    // Names first, so that top-level objects and their views keep them. Gorm
+    // gives some menus two names, and the loader needs the special one: it goes
+    // last, to be the one that stays.
+    NSMutableArray *names = [[[nameTable allKeys]
+        sortedArrayUsingSelector:@selector(compare:)] mutableCopy];
+    for (NSString *name in @[ @"NSWindowsMenu", @"NSServicesMenu", @"NSRecentDocumentsMenu",
+                              DSMainMenuName ]) {
+        if (!nameTable[name]) continue;
+        [names removeObject:name];
+        [names addObject:name];
+    }
+    for (NSString *name in names) {
         if ([name isEqualToString:DSOwnerName] || [name isEqualToString:DSFirstResponderName]) {
             continue;
         }
@@ -387,10 +397,12 @@ static NSString *const DSToolTipHelpKey = @"NSToolTipHelpKey";
     }
 
     // Outlets and actions; plain connectors only describe the hierarchy.
+    // They may use the other name of an object that had two.
     for (NSNibConnector *c in [container connections]) {
         if ([c isKindOfClass:[NSIBHelpConnector class]]) {
             NSIBHelpConnector *help = (NSIBHelpConnector *)c;
-            id object = [self _objectForArchiveName:[c destination] document:document];
+            id object = [self _objectForArchiveName:[c destination] document:document] ?:
+                nameTable[[c destination]];
             id file = [help file], marker = [help marker];
             BOOL tipOnly = !file || [file isEqual:DSToolTipHelpKey];
             if ([marker isKindOfClass:[NSString class]] && [marker length] &&
@@ -406,8 +418,10 @@ static NSString *const DSToolTipHelpKey = @"NSToolTipHelpKey";
         BOOL isAction = [c isKindOfClass:[NSNibControlConnector class]];
         BOOL isOutlet = [c isKindOfClass:[NSNibOutletConnector class]];
         if (!isAction && !isOutlet) continue;
-        id source = [self _objectForArchiveName:[c source] document:document];
-        id destination = [self _objectForArchiveName:[c destination] document:document];
+        id source = [self _objectForArchiveName:[c source] document:document] ?:
+                nameTable[[c source]];
+        id destination = [self _objectForArchiveName:[c destination] document:document] ?:
+                nameTable[[c destination]];
         if (!source || !destination || ![c label]) continue;
         [document.connections addObject:[DSConnection connectionWithSource:source
                                                                 destination:destination
