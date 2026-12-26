@@ -60,6 +60,7 @@ extern NSFont *DSFontOfObject(id object);
     NSMapTable *_customClasses;                      // object → class name
     NSMapTable *_helpTopics;                         // object → help file name
     NSMapTable *_windowDesign;                       // window → design values
+    NSMapTable *_windowFrames;                       // window → last frame known
     NSMapTable *_overlays;                           // window → DSEditorOverlay
     NSHashTable *_visibleAtLaunch;
     NSArray *_selection;
@@ -67,6 +68,7 @@ extern NSFont *DSFontOfObject(id object);
     NSData *_lastSnapshot;                           // for undo
     BOOL _restoringSnapshot;
     BOOL _undoStepPending;
+    BOOL _framesPending;
 }
 
 #pragma mark - Active document
@@ -96,6 +98,7 @@ extern NSFont *DSFontOfObject(id object);
         _customClasses = DSIdentityMapTable();
         _helpTopics = DSIdentityMapTable();
         _windowDesign = DSIdentityMapTable();
+        _windowFrames = DSIdentityMapTable();
         _overlays = DSIdentityMapTable();
         _menuEditors = DSIdentityMapTable();
         _visibleAtLaunch = [NSHashTable hashTableWithOptions:NSPointerFunctionsObjectPointerPersonality];
@@ -201,6 +204,7 @@ static BOOL gDSReadingDocument = NO;
 #pragma mark - Reading and writing
 
 - (NSFileWrapper *)fileWrapperOfType:(NSString *)type error:(NSError **)error {
+    [self _checkFrames];
     return [DSGormArchive fileWrapperForDocument:self error:error];
 }
 
@@ -369,6 +373,7 @@ originalContentsURL:(NSURL *)original error:(NSError **)error {
                 [[self overlayForWindow:object] removeFromSuperview];
                 [_overlays removeObjectForKey:object];
                 [_windowDesign removeObjectForKey:object];
+                [_windowFrames removeObjectForKey:object];
                 [_visibleAtLaunch removeObject:object];
             }
             [_topLevelObjects removeObjectIdenticalTo:object];
@@ -713,6 +718,7 @@ static NSString *DSBaseNameForClass(NSString *className) {
     }
     [window setReleasedWhenClosed:NO];
     [window setHidesOnDeactivate:NO];
+    [_windowFrames setObject:NSStringFromRect([window frame]) forKey:window];
     [window setDelegate:self];
 
     if (![_overlays objectForKey:window]) {
@@ -769,6 +775,7 @@ static NSString *DSBaseNameForClass(NSString *className) {
     BOOL visible = [_visibleAtLaunch containsObject:window];
     [_visibleAtLaunch removeObject:window];
     if (visible) [_visibleAtLaunch addObject:replacement];
+    [_windowFrames removeObjectForKey:window];
     [_overlays removeObjectForKey:window];
     for (DSConnection *c in _connections) {
         if (c.source == window) c.source = replacement;
@@ -896,7 +903,29 @@ static NSString *DSBaseNameForClass(NSString *className) {
             postNotificationName:DSObjectDidChangeNotification object:self
                         userInfo:@{ DSChangedObjectKey : window }];
     }
-    [self updateChangeCount:NSChangeDone];
+    // The window manager moves a window it shows and puts it back: only where
+    // the window stays counts as a change.
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(_checkFrames)
+                                               object:nil];
+    [self performSelector:@selector(_checkFrames) withObject:nil afterDelay:0.3];
+    _framesPending = YES;
+}
+
+- (void)_checkFrames {
+    if (!_framesPending) return;
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(_checkFrames)
+                                               object:nil];
+    _framesPending = NO;
+    BOOL changed = NO;
+    for (NSWindow *window in [self windows]) {
+        NSString *frame = NSStringFromRect([window frame]);
+        if ([[_windowFrames objectForKey:window] isEqualToString:frame]) continue;
+        [_windowFrames setObject:frame forKey:window];
+        changed = YES;
+    }
+    if (changed) [self updateChangeCount:NSChangeDone];
+    // The first one may have been taken while the window was out of its place.
+    else if (_lastSnapshot && !_undoStepPending) _lastSnapshot = [self _snapshot];
 }
 
 #pragma mark - Undo
@@ -930,6 +959,7 @@ static NSString *DSBaseNameForClass(NSString *className) {
 }
 
 - (void)recordPendingUndoStep {
+    [self _checkFrames];
     if (!_undoStepPending) return;
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(_recordUndoStep)
                                                object:nil];
@@ -1023,6 +1053,7 @@ static NSString *DSBaseNameForClass(NSString *className) {
     [_helpTopics removeAllObjects];
     [_customClasses removeAllObjects];
     [_windowDesign removeAllObjects];
+    [_windowFrames removeAllObjects];
     [_overlays removeAllObjects];
     [_visibleAtLaunch removeAllObjects];
     [_connections removeAllObjects];

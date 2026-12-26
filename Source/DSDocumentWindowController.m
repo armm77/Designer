@@ -245,6 +245,10 @@ static NSImage *DSModeImage(BOOL list) {
     [self synchronizeWindowTitleWithDocumentName];
 }
 
+- (void)showInstances {
+    [_tabs selectTabViewItemWithIdentifier:@"Instances"];
+}
+
 - (void)showClasses {
     [_tabs selectTabViewItemWithIdentifier:@"Classes"];
 }

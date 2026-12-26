@@ -93,11 +93,13 @@ static void DSSetWindowRect(NSView *view, NSRect rect) {
 #pragma mark - Edit
 
 - (void)undo:(id)sender {
+    [[self _document] recordPendingUndoStep];
     NSUndoManager *undo = [[self _document] undoManager];
     if ([undo canUndo]) [undo undo]; else NSBeep();
 }
 
 - (void)redo:(id)sender {
+    [[self _document] recordPendingUndoStep];
     NSUndoManager *undo = [[self _document] undoManager];
     if ([undo canRedo]) [undo redo]; else NSBeep();
 }
@@ -794,6 +796,7 @@ static NSFont *gCopiedFont;
     DSObjectProxy *proxy = [[DSObjectProxy alloc] initWithClassName:name];
     [document addTopLevelObject:proxy];
     [document setSelection:@[ proxy ]];
+    [[self _documentWindowController] showInstances];
 }
 
 - (void)readClassFile:(id)sender {

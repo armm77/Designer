@@ -22,6 +22,7 @@ NS_ASSUME_NONNULL_BEGIN
 @interface DSDocumentWindowController : NSWindowController <NSWindowDelegate>
 @property (nonatomic, readonly) DSObjectsView *objectsView;
 @property (nonatomic, readonly) DSClassesView *classesView;
+- (void)showInstances;
 - (void)showClasses;
 @end
 
