@@ -260,8 +260,10 @@ static void DSSetWindowRect(NSView *view, NSRect rect) {
             superview = [selection[0] superview];   // next to the original
         }
         if (!superview) {
-            NSWindow *target = nil;
-            for (NSWindow *w in [NSApp orderedWindows]) {
+            // A selected window first: the order of the windows can be late.
+            NSWindow *target = [selection count] == 1 && [selection[0] isKindOfClass:[NSWindow class]]
+                                   ? selection[0] : nil;
+            if (!target) for (NSWindow *w in [NSApp orderedWindows]) {
                 if ([[document windows] indexOfObjectIdenticalTo:w] != NSNotFound && [w isVisible]) {
                     target = w;
                     break;
@@ -275,7 +277,11 @@ static void DSSetWindowRect(NSView *view, NSRect rect) {
         }
         for (NSView *view in objects) {
             NSRect f = [view frame];
-            [view setFrameOrigin:NSMakePoint(f.origin.x + 10, f.origin.y - 10)];
+            // Beside the original, but always where it can be seen.
+            NSRect b = [superview bounds];
+            CGFloat x = MIN(f.origin.x + 10, NSMaxX(b) - f.size.width);
+            CGFloat y = MIN(f.origin.y - 10, NSMaxY(b) - f.size.height);
+            [view setFrameOrigin:NSMakePoint(MAX(x, NSMinX(b)), MAX(y, NSMinY(b)))];
             [document addView:view toSuperview:superview];
         }
         [document setSelection:objects];
