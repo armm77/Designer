@@ -20,6 +20,7 @@
 #import "DSObjectsView.h"
 #import "DSGormArchive.h"
 #import "DSGrid.h"
+#import "DSGuides.h"
 #import "DSPlaceholders.h"
 
 @implementation DSAppDelegate {
@@ -29,7 +30,7 @@
     NSMutableArray *_testObjects;
     id _testOwner;
     NSWindow *_savedKeyWindow;
-    NSMenuItem *_gridOnItem, *_gridVisibleItem;
+    NSMenuItem *_gridOnItem, *_gridVisibleItem, *_guidesItem;
 }
 
 #pragma mark - Main menu
@@ -49,6 +50,7 @@ static NSMenu *DSSubmenu(NSMenu *menu, NSString *title) {
 - (void)updateGridItems {
     [_gridOnItem setTitle:[DSGrid isOn] ? @"Turn Grid Off" : @"Turn Grid On"];
     [_gridVisibleItem setTitle:[DSGrid isVisible] ? @"Hide Grid" : @"Show Grid"];
+    [_guidesItem setTitle:[DSGuides isOn] ? @"Turn Guides Off" : @"Turn Guides On"];
 }
 
 - (void)buildMainMenu {
@@ -114,6 +116,7 @@ static NSMenu *DSSubmenu(NSMenu *menu, NSString *title) {
     NSMenu *align = DSSubmenu(format, @"Align");
     _gridOnItem = DSItem(align, @"Turn Grid On", @selector(toggleGrid:), nil);
     _gridVisibleItem = DSItem(align, @"Show Grid", @selector(showGrid:), nil);
+    _guidesItem = DSItem(align, @"Turn Guides On", @selector(toggleGuides:), nil);
     [self updateGridItems];
     DSItem(align, @"Align to Grid", @selector(alignSelectionToGrid:), nil);
     DSItem(align, @"Make Row", @selector(makeRow:), @"R");

@@ -12,6 +12,7 @@
 
 #import "DSEditorOverlay.h"
 #import "DSGrid.h"
+#import "DSGuides.h"
 #import "DSDocument.h"
 #import "DSConnectionTracker.h"
 #import "DSPaletteItems.h"
@@ -43,6 +44,8 @@ static NSRect DSHandleRect(NSRect r, DSHandle h) {
     __weak NSWindow *_editedWindow;
     NSRect _rubberBand;
     BOOL _showsRubberBand;
+    DSGuides *_guides;       // while views are moved, resized or added
+    NSSize _addedSize;       // of the view dragged from the palettes
     // The text edited in place, what it belongs to and how to set it.
     NSTextField *_textEditor;
     id _editedObject;
@@ -139,6 +142,26 @@ static NSRect DSHandleRect(NSRect r, DSHandle h) {
     return DSHandleNone;
 }
 
+#pragma mark - Guides
+
+// For views in `container`; `moving` are not lines for themselves.
+- (DSGuides *)_guidesIn:(NSView *)container except:(NSArray<NSView *> *)moving {
+    // The panes of a split view fill it: they do not go where they are left.
+    if (![DSGuides isOn] || !container || [container isKindOfClass:[NSSplitView class]]) return nil;
+    NSMutableArray *rects = [NSMutableArray array];
+    for (NSView *view in [container subviews]) {
+        if (view == self || [view isHidden]) continue;
+        if ([moving indexOfObjectIdenticalTo:view] != NSNotFound) continue;
+        [rects addObject:[NSValue valueWithRect:[self _rectOfView:view]]];
+    }
+    return [[DSGuides alloc] initWithRects:rects container:[self _rectOfView:container]];
+}
+
+- (void)_endGuides {
+    _guides = nil;
+    [self setNeedsDisplay:YES];
+}
+
 #pragma mark - Drawing
 
 // The views the grid goes under; the views that hold others show it.
@@ -191,6 +214,7 @@ static NSRect DSHandleRect(NSRect r, DSHandle h) {
             NSFrameRect(NSInsetRect(hr, -1, -1));
         }
     }
+    [_guides draw];
     if (_showsRubberBand) {
         [[NSColor blackColor] set];
         NSBezierPath *path = [NSBezierPath bezierPathWithRect:
@@ -543,7 +567,9 @@ static NSRect DSTitleRectOfButtonCell(NSButtonCell *cell, NSRect r) {
     NSArray<NSView *> *views = [self _selectedViews];
     if (![views count]) return;
     NSPoint start = [self convertPoint:[event locationInWindow] fromView:nil];
-    NSRect first = [self _rectOfView:views[0]];
+    NSRect first = [self _rectOfView:views[0]], all = first;
+    for (NSView *view in views) all = NSUnionRect(all, [self _rectOfView:view]);
+    _guides = [self _guidesIn:[views[0] superview] except:views];
     NSMutableArray *origins = [NSMutableArray array];
     for (NSView *view in views) [origins addObject:[NSValue valueWithPoint:[view frame].origin]];
 
@@ -559,7 +585,13 @@ static NSRect DSTitleRectOfButtonCell(NSButtonCell *cell, NSRect r) {
             NSSize offset = [DSGrid offsetForRect:NSOffsetRect(first, dx, dy)];
             dx += offset.width;
             dy += offset.height;
+        } else if (_guides && !([e modifierFlags] & NSShiftKeyMask)) {
+            NSSize offset = [_guides offsetForRect:NSOffsetRect(all, dx, dy)
+                                        horizontal:DSGuideAll vertical:DSGuideAll];
+            dx += offset.width;
+            dy += offset.height;
         }
+        [_guides showForRect:NSOffsetRect(all, dx, dy) horizontal:DSGuideAll vertical:DSGuideAll];
         [views enumerateObjectsUsingBlock:^(NSView *view, NSUInteger i, BOOL *stop) {
             NSPoint o = [origins[i] pointValue];
             [[view superview] setNeedsDisplayInRect:[view frame]];
@@ -568,6 +600,7 @@ static NSRect DSTitleRectOfButtonCell(NSButtonCell *cell, NSRect r) {
         }];
         [self setNeedsDisplay:YES];
     }
+    [self _endGuides];
     if (moved) {
         for (NSView *view in views) [_document objectDidChange:view];
     }
@@ -578,6 +611,11 @@ static NSRect DSTitleRectOfButtonCell(NSButtonCell *cell, NSRect r) {
     NSRect original = [view frame], edges = [self _rectOfView:view];
     BOOL left = handle == DSHandleBottomLeft || handle == DSHandleLeft || handle == DSHandleTopLeft;
     BOOL bottom = handle == DSHandleBottomLeft || handle == DSHandleBottom || handle == DSHandleBottomRight;
+    BOOL right = handle == DSHandleBottomRight || handle == DSHandleRight || handle == DSHandleTopRight;
+    BOOL top = handle == DSHandleTopLeft || handle == DSHandleTop || handle == DSHandleTopRight;
+    DSGuideParts horizontal = left ? DSGuideMin : right ? DSGuideMax : 0;
+    DSGuideParts vertical = bottom ? DSGuideMin : top ? DSGuideMax : 0;
+    _guides = [self _guidesIn:[view superview] except:@[ view ]];
     BOOL changed = NO;
     while (YES) {
         NSEvent *e = [_editedWindow nextEventMatchingMask:NSLeftMouseDraggedMask | NSLeftMouseUpMask];
@@ -590,28 +628,36 @@ static NSRect DSTitleRectOfButtonCell(NSButtonCell *cell, NSRect r) {
             CGFloat y = bottom ? NSMinY(edges) : NSMaxY(edges);
             dx = [DSGrid snap:x + dx] - x;
             dy = [DSGrid snap:y + dy] - y;
+        } else if (_guides && !([e modifierFlags] & NSShiftKeyMask)) {
+            // Only the edges that are dragged count.
+            NSSize offset = [_guides offsetForRect:NSOffsetRect(edges, dx, dy)
+                                        horizontal:horizontal vertical:vertical];
+            dx += offset.width;
+            dy += offset.height;
         }
         NSRect f = original;
         if (left) {
             dx = MIN(dx, f.size.width - kMinViewSize);
             f.origin.x += dx; f.size.width -= dx;
         }
-        if (handle == DSHandleBottomRight || handle == DSHandleRight || handle == DSHandleTopRight) {
+        if (right) {
             f.size.width = MAX(kMinViewSize, f.size.width + dx);
         }
         if (bottom) {
             dy = MIN(dy, f.size.height - kMinViewSize);
             f.origin.y += dy; f.size.height -= dy;
         }
-        if (handle == DSHandleTopLeft || handle == DSHandleTop || handle == DSHandleTopRight) {
+        if (top) {
             f.size.height = MAX(kMinViewSize, f.size.height + dy);
         }
         [[view superview] setNeedsDisplayInRect:NSUnionRect([view frame], f)];
         [view setFrame:f];
+        [_guides showForRect:[self _rectOfView:view] horizontal:horizontal vertical:vertical];
         [view setNeedsDisplay:YES];
         [self setNeedsDisplay:YES];
         changed = YES;
     }
+    [self _endGuides];
     if (changed) [_document objectDidChange:view];
 }
 
@@ -712,12 +758,50 @@ static NSRect DSTitleRectOfButtonCell(NSButtonCell *cell, NSRect r) {
     return [DSFormatters cellForObject:target] ? target : nil;
 }
 
+// The view that will hold what is dropped there: a box, or the content view.
+- (NSView *)_superviewForRect:(NSRect)rect {
+    NSView *hit = [self designViewAtPoint:NSMakePoint(NSMidX(rect), NSMidY(rect))];
+    while (hit && ![_document contentContainerOfView:hit]) hit = [hit superview];
+    return hit && [hit window] == _editedWindow ? hit : [self _contentView];
+}
+
+// Where a view dragged from the palettes goes, on the grid or on the guides.
+- (NSRect)_rectForDrag:(id<NSDraggingInfo>)sender size:(NSSize)size {
+    NSPoint corner = [self convertPoint:[sender draggedImageLocation] fromView:nil];
+    NSRect rect = NSMakeRect(round(corner.x), round(corner.y), size.width, size.height);
+    NSView *superview = [self _superviewForRect:rect];
+    _guides = [self _guidesIn:[_document contentContainerOfView:superview] ?: superview except:@[]];
+    NSSize offset = NSZeroSize;
+    if ([DSGrid isOn]) offset = [DSGrid offsetForRect:rect];
+    else if (_guides) offset = [_guides offsetForRect:rect horizontal:DSGuideAll vertical:DSGuideAll];
+    rect = NSOffsetRect(rect, offset.width, offset.height);
+    [_guides showForRect:rect horizontal:DSGuideAll vertical:DSGuideAll];
+    return rect;
+}
+
 - (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)sender {
-    return [self _itemFromDrag:sender] ? NSDragOperationCopy : NSDragOperationNone;
+    NSString *item = [self _itemFromDrag:sender];
+    _addedSize = NSZeroSize;
+    if (item && ![DSPaletteItems isFormatterItem:item]) {
+        _addedSize = [(NSView *)[DSPaletteItems createObjectForItem:item] frame].size;
+    }
+    return [self draggingUpdated:sender];
 }
 
 - (NSDragOperation)draggingUpdated:(id<NSDraggingInfo>)sender {
-    return [self _itemFromDrag:sender] ? NSDragOperationCopy : NSDragOperationNone;
+    NSString *item = [self _itemFromDrag:sender];
+    if (!item) return NSDragOperationNone;
+    if (_addedSize.width > 0) {
+        [self _rectForDrag:sender size:_addedSize];
+        [self setNeedsDisplay:YES];
+        [_editedWindow displayIfNeeded];
+    }
+    return NSDragOperationCopy;
+}
+
+- (void)draggingExited:(id<NSDraggingInfo>)sender {
+    [self _endGuides];
+    [_editedWindow displayIfNeeded];
 }
 
 - (BOOL)prepareForDragOperation:(id<NSDraggingInfo>)sender {
@@ -740,26 +824,11 @@ static NSRect DSTitleRectOfButtonCell(NSButtonCell *cell, NSRect r) {
     NSView *view = [DSPaletteItems createObjectForItem:item];
     if (!view) return NO;
 
-    NSPoint imageOrigin = [self convertPoint:[sender draggedImageLocation] fromView:nil];
-    if ([DSGrid isOn]) {
-        NSRect dropped = NSZeroRect;
-        dropped.origin = NSMakePoint(round(imageOrigin.x), round(imageOrigin.y));
-        dropped.size = [view frame].size;
-        NSSize offset = [DSGrid offsetForRect:dropped];
-        imageOrigin = NSMakePoint(NSMinX(dropped) + offset.width, NSMinY(dropped) + offset.height);
-    }
-    NSPoint center = NSMakePoint(imageOrigin.x + [view frame].size.width / 2.0,
-                                 imageOrigin.y + [view frame].size.height / 2.0);
-
-    // Drop into a box under the drop point, or into the content view.
-    NSView *superview = [self _contentView];
-    NSView *hit = [self designViewAtPoint:center];
-    while (hit && ![_document contentContainerOfView:hit]) hit = [hit superview];
-    if (hit && [hit window] == _editedWindow) {
-        superview = hit;
-    }
+    NSRect rect = [self _rectForDrag:sender size:[view frame].size];
+    [self _endGuides];
+    NSView *superview = [self _superviewForRect:rect];
     NSView *container = [_document contentContainerOfView:superview] ?: superview;
-    NSPoint origin = [container convertPoint:imageOrigin fromView:self];
+    NSPoint origin = [container convertPoint:rect.origin fromView:self];
     [view setFrameOrigin:NSMakePoint(round(origin.x), round(origin.y))];
 
     [_document addView:view toSuperview:superview];

@@ -28,6 +28,7 @@
 #import "DSPaletteItems.h"
 #import "DSGormArchive.h"
 #import "DSGrid.h"
+#import "DSGuides.h"
 #import "DSResourcesView.h"
 
 static NSString *const DSObjectsPboardType = @"DSDesignerObjectsPboardType";
@@ -515,6 +516,11 @@ static NSFont *gCopiedFont;
 
 - (void)showGrid:(id)sender {
     [DSGrid setVisible:![DSGrid isVisible]];
+    [self updateGridItems];
+}
+
+- (void)toggleGuides:(id)sender {
+    [DSGuides setOn:![DSGuides isOn]];
     [self updateGridItems];
 }
 

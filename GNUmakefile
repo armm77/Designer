@@ -64,6 +64,7 @@ Designer_HEADER_FILES = \
 	Source/DSDocumentWindowController.h \
 	Source/DSEditorOverlay.h \
 	Source/DSGrid.h \
+	Source/DSGuides.h \
 	Source/DSFormatters.h \
 	Source/DSGormArchive.h \
 	Source/DSIcons.h \
@@ -94,6 +95,7 @@ Designer_OBJC_FILES = \
 	Source/DSDocumentWindowController.m \
 	Source/DSEditorOverlay.m \
 	Source/DSGrid.m \
+	Source/DSGuides.m \
 	Source/DSFormatters.m \
 	Source/DSGormArchive.m \
 	Source/DSIcons.m \

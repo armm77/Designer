@@ -10,7 +10,7 @@ This application is intended to be a recreation of **Interface Builder** 4.2, cr
 ## Features
 
 * **Palettes:** Menus, Views, Windows, DataViews and TabulationViews, and your own ones.
-* **Editing in place:** move, resize, align, group, grid, texts, cells, columns and menu items; undo of every change.
+* **Editing in place:** move, resize, align, guide lines, group, grid, texts, cells, columns and menu items; undo of every change.
 * **Connections:** Control-drag from an object to another one to set outlets and actions.
 * **Inspector:** attributes, connections, size, help and class of each object.
 * **Classes:** make subclasses, add outlets and actions, read headers and create the `.h` and `.m` files.
@@ -96,8 +96,8 @@ Designer/
 │   ├── DSPaletteItems       What is in the palettes, and DSPaletteProvider.
 │   ├── DSInspectorController, DSInspectorSpecs
 │   │                        The Inspector.
-│   ├── DSFormatters, DSGrid
-│   │                        Formatters; grid and alignment.
+│   ├── DSFormatters, DSGrid, DSGuides
+│   │                        Formatters; grid, guide lines and alignment.
 │   ├── DSGormArchive        Reads and writes .gorm.
 │   ├── DSTypedStream        Decodes the archives of NeXT.
 │   ├── DSNibImport          Makes an interface from a .nib.
