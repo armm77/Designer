@@ -1,0 +1,27 @@
+{\rtf0\ansi{\fonttbl\f0\fswiss Helvetica;}
+\paperw9840
+\paperh8400
+\margl120
+\margr120
+{\colortbl;\red0\green0\blue0;}
+\pard\li360\f0\b\fs36 Working with documents\b0\fs24 \
+\
+Choose Document > New Application (Command-N) to start an interface with a main menu and a window. Document > New Module has other ones, without a menu: New Empty starts with File's Owner and First Responder only, New Info Panel with the panel an application shows about itself, and New Attention Panel with one to ask or warn. The class of File's Owner is then NSObject: change it to the class of your object that loads the module. 
+\
+\
+Document > Open opens an existing .gorm file; Save and Save As write it. A .gorm file is a folder that holds the objects (objects.gorm), the classes (data.classes) and the images and sounds of the interface. 
+\
+\
+Open also reads the interfaces made with Interface Builder in OPENSTEP 4 (.nib): their windows, menus, objects, classes, connections, images and sounds. A .nib is never written: Save proposes a .gorm with the same name beside it. If something could not be kept as it was, a panel says what: an image that was in the project, a font that is not here, the sounds of the buttons or a formatter with connections. 
+\
+\
+The document window has four views: 
+\
+\
+Instances shows the top-level objects: File's Owner (the object that loads the interface), First Responder, windows, menus and other objects. The two small buttons at the left show them as icons or as a list. 
+\
+\
+Classes shows the class hierarchy. Sounds and Images show the sounds and images kept in the document. 
+\
+\
+}

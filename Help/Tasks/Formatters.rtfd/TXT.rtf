@@ -1,0 +1,22 @@
+{\rtf0\ansi{\fonttbl\f0\fswiss Helvetica;}
+\paperw9840
+\paperh8400
+\margl120
+\margr120
+{\colortbl;\red0\green0\blue0;}
+\pard\li360\f0\b\fs36 Formatting numbers and dates\b0\fs24 \
+\
+Drag the number formatter ($) or the date formatter (the calendar) from the DataViews palette onto a text field, a cell of a form or a column of a table. The Inspector then has one more choice, Formatter. 
+\
+\
+For a number, choose a format in the list, or type the formats of the positive and the negative values: 0 is a digit always shown, # one shown if needed, as in #,##0.00. The options show the negative values in red, separate the thousands and exchange the comma and the point. For a date, choose a format or type one as Custom Format: %d is the day, %m the month, %Y the year. Remove Formatter takes the formatter out. 
+\
+\
+GNUstep applies the number formats only if the application asks for it before it loads the interface, for example in main: 
+\
+\
+[NSNumberFormatter setDefaultFormatterBehavior: NSNumberFormatterBehavior10_0]; 
+\
+\
+Minimum and Maximum are saved in the file, but GNUstep does not check them: the application has to. 
+}

@@ -1,0 +1,105 @@
+= Getting Started
+* Intro | Introducing Designer
+Designer builds the user interface of GNUstep and NEXTSPACE applications. You draw windows, panels and menus, put controls in them, and connect them to the objects of your program. The result is saved as a .gorm file, which the application loads at run time with NSBundle (loadNibNamed:owner:).
+
+Designer works like Interface Builder: the Palettes window holds the objects you can use, the document window lists the objects of the interface, and the Inspector shows the attributes of the selected object.
+
+To get help on a task, choose it in the list at the left of this panel.
+* Documents | Working with documents
+Choose Document > New Application (Command-N) to start an interface with a main menu and a window. Document > New Module has other ones, without a menu: New Empty starts with File's Owner and First Responder only, New Info Panel with the panel an application shows about itself, and New Attention Panel with one to ask or warn. The class of File's Owner is then NSObject: change it to the class of your object that loads the module.
+
+Document > Open opens an existing .gorm file; Save and Save As write it. A .gorm file is a folder that holds the objects (objects.gorm), the classes (data.classes) and the images and sounds of the interface.
+
+Open also reads the interfaces made with Interface Builder in OPENSTEP 4 (.nib): their windows, menus, objects, classes, connections, images and sounds. A .nib is never written: Save proposes a .gorm with the same name beside it. If something could not be kept as it was, a panel says what: an image that was in the project, a font that is not here, the sounds of the buttons or a formatter with connections.
+
+The document window has four views:
+
+Instances shows the top-level objects: File's Owner (the object that loads the interface), First Responder, windows, menus and other objects. The two small buttons at the left show them as icons or as a list.
+
+Classes shows the class hierarchy. Sounds and Images show the sounds and images kept in the document.
+
+= Building the Interface
+* Palettes | Using palettes
+Choose Tools > Palettes to show the Palettes window. The buttons at the top choose a palette; the scroller under them shows the palettes that do not fit.
+
+Menus holds menu items and the standard menus. Views holds buttons, text fields, sliders, boxes and other controls. Windows holds windows and panels. DataViews holds text views, image views, combo boxes and the number and date formatters. TabulationViews holds browsers and tables. MoreViews holds outlines, tab views, steppers and progress indicators.
+
+Drag an object from a palette into a window to add it. Drag a window or a panel anywhere to create it there. Drag menu items into a menu.
+* Editing | Selecting, moving and resizing
+Click an object to select it; Shift-click adds to the selection. Drag on an empty part of a window to select the objects inside a rectangle.
+
+Drag a selected object to move it; drag one of its handles to resize it. The arrow keys move the selection by one point, ten with Shift. Delete removes it.
+
+Double-click a button, a text field, a title or the title of a box to change its text in place. Return or a click elsewhere applies it; Escape leaves it as it was.
+
+Double-click a matrix, a form or a table to select one of its cells or columns, and double-click that one to change its text; Tab goes on to the next. Click outside to leave it. Double-click a pop-up button to open its items: change, move, delete and connect them as those of a menu, and drag Item from the Menus palette to add one.
+
+Drop a view on a box or a tab view to put it inside. Edit > Cut, Copy, Paste and Duplicate work on views, menu items, windows and objects. Edit > Undo undoes the last change.
+* Layout | Aligning and grouping
+Format > Align > Make Column moves the selected views sideways to line them up in a column, and Make Row moves them up or down to line them up in a row. The first view selected stays where it is; if you select them by dragging around them, the topmost one does. Alignment... chooses what goes on the line: left and bottom edges, centers, or right and top edges. Left Edges, Right Edges and the others below do it without the panel.
+
+Turn Grid On makes views snap to a grid when you move, resize or add them; Show Grid shows it in the windows you edit, and the Alignment panel sets its spacing. Align to Grid moves the selected views to the nearest point.
+
+Format > Size > Same Size gives the selected views the size of the first one; Size to Fit gives each one its natural size. Bring to Front and Send to Back change the order of overlapping views.
+
+Format > Group puts the selected views in a new box, scroll view or split view (side by side or one above the other, as they lie). They can still be selected and changed inside; make a scroll view smaller to leave something to scroll. Ungroup takes them out again.
+
+Format > Font and Format > Text change the font and the alignment of the text of everything selected. Copy Font and Paste Font take the font from one object to others.
+* Formatters | Formatting numbers and dates
+Drag the number formatter ($) or the date formatter (the calendar) from the DataViews palette onto a text field, a cell of a form or a column of a table. The Inspector then has one more choice, Formatter.
+
+For a number, choose a format in the list, or type the formats of the positive and the negative values: 0 is a digit always shown, # one shown if needed, as in #,##0.00. The options show the negative values in red, separate the thousands and exchange the comma and the point. For a date, choose a format or type one as Custom Format: %d is the day, %m the month, %Y the year. Remove Formatter takes the formatter out.
+
+GNUstep applies the number formats only if the application asks for it before it loads the interface, for example in main:
+
+[NSNumberFormatter setDefaultFormatterBehavior: NSNumberFormatterBehavior10_0];
+
+Minimum and Maximum are saved in the file, but GNUstep does not check them: the application has to.
+* Menus | Editing menus
+Double-click the menu icon in the document window to open the menu. Click an item that has a submenu to open it. Double-click an item, or press Return, to change its title. Drag an item up or down to move it, and press Delete to remove it.
+
+Drag items and whole menus from the Menus palette. The standard menus (Edit, Find, Font, Text, Windows, Services...) and Colors... come connected to First Responder, so they work without code.
+
+= Connecting Objects
+* Inspector | Using the Inspector
+Choose Tools > Inspector to show the Inspector. The pop-up list at the top chooses what it shows:
+
+Attributes (Command-1): the settings of the object, such as titles, tags and options.
+
+Connections (Command-2): the outlets and actions of the object.
+
+Size (Command-3): the frame of the object and how it grows with its window. Click a line of the autosizing picture to change it into a spring. For a window, the picture shows the window on the screen: a spring is a margin that grows when the screen size changes (saved in the file, as Gorm does); above it are the frame and the minimum size.
+
+Custom Class (Command-5): the class the object will have at run time.
+* Connections | Making connections
+Hold Control and drag from an object to another one: a line follows the mouse, and the Connections inspector opens.
+
+To set an outlet, choose it in the Outlets list and click Connect. To send an action, choose target in the Outlets list, then the action in the Actions list, and click Connect. Double-clicking an outlet or an action connects it too.
+
+Connected outlets and actions are marked with a filled circle. The Connections list shows every connection of the object; select one to see where it goes. Disconnect removes it. Revert forgets the new destination.
+
+= Classes
+* Classes | Working with classes
+Choose a class in the Classes view of the document window. Classes > Subclass makes a subclass of it; the Inspector edits its name, outlets and actions (one per line).
+
+Classes > Instantiate adds an object of the class to the document, ready to connect. Classes > Read File reads the classes of an Objective-C header. Classes > Create Files writes a header and an implementation for the class. Classes > Remove Class removes a class that nothing uses.
+
+Give File's Owner, a window or a view a class of your own with the Custom Class inspector.
+
+= Testing and Resources
+* Test | Testing the interface
+Choose Document > Test Interface (Command-R) to try the interface: windows come up with their menus, and controls work. Actions sent to objects of your classes are only shown. Choose Quit in the tested menu to go back to editing.
+* Resources | Images and sounds
+Document > Add Image and Add Sound copy files into the document; you can also drop them on the Images or Sounds view. Images become available to buttons and image views by name. Double-click a sound to play it.
+
+When the application runs, copy the images and sounds into its Resources too, so that NSImage and NSSound find them.
+* Extending | Loading palettes
+Tools > Load Palette loads a palette bundle. A palette can also be opened from the Workspace. Its principal class implements the DSPaletteProvider class methods (see DSPaletteItems.h): the name, icon and items of the palette, and how to create each item.
+
+= Reference
+* Keys | Keyboard shortcuts
+Command-N: new application. Shift-Command-N: new empty module. Command-O: open. Command-S: save. Command-U: revert to saved. Command-R: test interface. Command-M: miniaturize.
+
+Command-Z and Shift-Command-Z: undo and redo. Command-X, C, V: cut, copy, paste. Command-D: duplicate. Command-A: select all.
+
+Command-1, 2, 3, 5: Inspector Attributes, Connections, Size, Custom Class. Command-G and Shift-Command-G: group in box and ungroup.

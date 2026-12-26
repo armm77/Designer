@@ -1,0 +1,39 @@
+{
+    ApplicationName = "Designer";
+    ApplicationDescription = "User interface builder for GNUstep";
+    ApplicationRelease = "0.1.0";
+    Copyright = "Andres Morales \U00a9 2020-2026";
+    CopyrightDescription = "GNU General Public License.";
+    /* The credits of the Info Panel: each section, its heading and its lines. */
+    DSCredits = (
+        ( "Engineering", "Andres Morales" ),
+        ( "Visual Interface Design", "After Interface Builder 4.2,", "by NeXT Software, Inc." ),
+        ( "Built with", "GNUstep", "NEXTSPACE" )
+    );
+    NSExecutable = "Designer";
+    NSPrincipalClass = "NSApplication";
+    NSTypes = (
+        {
+            NSName = "GSGormFileType";
+            NSHumanReadableName = "Interface";
+            NSUnixExtensions = ( "gorm" );
+            NSRole = "Editor";
+            NSDocumentClass = "DSDocument";
+            NSIcon = "nibfile.tiff";   /* IB's, from NeXTImages/ (optional) */
+        },
+        {
+            NSName = "DSOpenStepInterfaceFileType";
+            NSHumanReadableName = "OPENSTEP Interface";
+            NSUnixExtensions = ( "nib" );
+            NSRole = "Viewer";   /* read and saved as .gorm */
+            NSIcon = "nibfile.tiff";
+        },
+        {
+            NSName = "DSPaletteFileType";
+            NSHumanReadableName = "Palette";
+            NSUnixExtensions = ( "palette" );
+            NSRole = "Viewer";
+            NSIcon = "nibpalette.tiff";
+        }
+    );
+}

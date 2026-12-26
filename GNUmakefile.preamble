@@ -1,0 +1,66 @@
+#
+# GNUmakefile.preamble — Designer
+#
+# Copyright (C) 2020-2026 Andres Morales
+#
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation; either version 2 of the License, or
+# (at your option) any later version.
+#
+
+ADDITIONAL_OBJCFLAGS += \
+	-fobjc-arc \
+	-fobjc-arc-exceptions \
+	-fblocks \
+	-fobjc-runtime=gnustep-2.0 \
+	-Wall
+
+ADDITIONAL_INCLUDE_DIRS += -ISource
+
+ADDITIONAL_LDFLAGS += -lobjc
+
+# NEXTSPACE DesktopKit: NeXT-style tabs, alerts, panels and help.
+# SystemKit is named too, though DesktopKit needs it: in GNU/Linux it would be started
+# before GNUstep, and the program would end with "Unknown protocol version".
+ADDITIONAL_GUI_LIBS += -lDesktopKit -lSystemKit
+
+# X11 for DSXWindow.c (GNUstep on NEXTSPACE always runs on X).
+ADDITIONAL_GUI_LIBS += -lX11 -lXext   # Xext: the round dot (SHAPE)
+
+# libsndfile: the samples of a sound, for the Sound inspector (GNUstep's
+# NSSound reads sounds with it too). Without its headers the drawing is left out.
+ifneq ($(wildcard /usr/local/include/sndfile.h /usr/include/sndfile.h),)
+  ADDITIONAL_OBJCFLAGS += -DDS_SNDFILE
+  ADDITIONAL_GUI_LIBS += -lsndfile
+endif
+
+# Info-gnustep.plist entries: document type for .gorm packages.
+Designer_INFO_PLIST_FILE = DesignerInfo.plist
+
+# What is needed, said here and not by the compiler.
+ifeq ($(REQUIREMENTS_CHECKED),)
+export REQUIREMENTS_CHECKED = yes
+ifeq ($(filter clean distclean help,$(MAKECMDGOALS)),)
+  ifeq ($(findstring clang,$(CC)),)
+    $(error NEXTSPACE and this program are compiled with clang, not with $(CC). Type: gmake CC=clang)
+  endif
+  ifeq ($(shell command -v $(firstword $(CC)) 2>/dev/null),)
+    $(error The compiler $(CC) was not found)
+  endif
+  headers_of = $(wildcard $(addsuffix /$(1),$(GNUSTEP_USER_HEADERS) $(GNUSTEP_LOCAL_HEADERS) \
+    $(GNUSTEP_NETWORK_HEADERS) $(GNUSTEP_SYSTEM_HEADERS) /Developer/Headers /usr/NextSpace/include \
+    /usr/local/NextSpace/include /usr/local/include /usr/include))
+  framework_of = $(or $(call headers_of,$(1)/$(2)),$(wildcard $(addsuffix /$(1).framework/Headers/$(2), \
+    /usr/NextSpace/Frameworks /usr/local/NextSpace/Frameworks /Library/Frameworks /Developer/Frameworks)))
+  ifeq ($(call headers_of,GNUstepGUI/GSDisplayServer.h),)
+    $(error The headers of GNUstep gui were not found: install NEXTSPACE with its headers)
+  endif
+  ifeq ($(call headers_of,X11/extensions/shape.h),)
+    $(error The headers of X11 were not found: install libX11 and libXext with their headers)
+  endif
+  ifeq ($(call framework_of,DesktopKit,NXTAlert.h),)
+    $(error DesktopKit was not found. It is part of NEXTSPACE: https://github.com/trunkmaster/nextspace)
+  endif
+endif
+endif
