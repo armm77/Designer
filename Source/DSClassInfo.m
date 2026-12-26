@@ -355,6 +355,7 @@ static NSString *DSStripComments(NSString *source) {
             body = [body substringFromIndex:NSMaxRange(close)];
         }
         // Actions: "- (IBAction)name:(id)sender;" or "- (void)name:(id)sender;".
+        // A void method that takes something else, as setTotals:, is not one.
         for (NSString *line in [body componentsSeparatedByString:@";"]) {
             NSString *l = [line stringByTrimmingCharactersInSet:
                            [NSCharacterSet whitespaceAndNewlineCharacterSet]];
@@ -362,14 +363,14 @@ static NSString *DSStripComments(NSString *source) {
             NSRange ret = [l rangeOfString:@")"];
             if (ret.location == NSNotFound) continue;
             NSString *returnType = [l substringToIndex:ret.location];
-            if ([returnType rangeOfString:@"IBAction"].location == NSNotFound &&
-                [returnType rangeOfString:@"void"].location == NSNotFound) {
-                continue;
-            }
+            BOOL isAction = [returnType rangeOfString:@"IBAction"].location != NSNotFound;
+            if (!isAction && [returnType rangeOfString:@"void"].location == NSNotFound) continue;
             NSString *rest = [[l substringFromIndex:NSMaxRange(ret)]
                               stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
             NSArray *colons = [rest componentsSeparatedByString:@":"];
             if ([colons count] != 2) continue;          // exactly one argument
+            NSString *argument = [colons[1] stringByReplacingOccurrencesOfString:@" " withString:@""];
+            if (!isAction && ![argument hasPrefix:@"(id)"] && ![argument hasSuffix:@"sender"]) continue;
             NSString *selector = [colons[0] stringByTrimmingCharactersInSet:
                                   [NSCharacterSet whitespaceCharacterSet]];
             if ([selector length] && [selector rangeOfCharacterFromSet:[identifier invertedSet]].location == NSNotFound) {
