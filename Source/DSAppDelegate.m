@@ -168,6 +168,8 @@ static NSMenu *DSSubmenu(NSMenu *menu, NSString *title) {
         [[DSPaletteController sharedController] showPanel:nil];
         [[DSInspectorController sharedController] showPanel:nil];
     }
+    [defaults registerDefaults:@{ @"DSAutosave" : @NO, @"DSAutosaveMinutes" : @5 }];
+    [DSDocument setUpAutosave];
 }
 
 // While testing, Quit (from the tested interface's own menu) ends the test.
@@ -279,6 +281,8 @@ static void DSSetWindowsMenu(NSMenu *menu) {
     }
     [NSApp setWindowsMenu:menu];
 }
+
+- (BOOL)isTesting { return _testing; }
 
 - (void)testInterface:(id)sender {
     DSDocument *document = [DSDocument activeDocument];

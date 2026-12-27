@@ -18,6 +18,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface DSAppDelegate : NSObject <NSApplicationDelegate>
 - (void)buildMainMenu;
+/// An interface is being tried with Test Interface.
+@property (nonatomic, readonly) BOOL isTesting;
 /// The titles of Turn Grid On and Show Grid, which say what they will do.
 - (void)updateGridItems;
 @end

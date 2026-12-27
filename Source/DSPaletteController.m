@@ -130,14 +130,34 @@ static const CGFloat kWindowWidth = 272.0;
     return nil;
 }
 
+// The art backend reads the wrong place of the window, also out of its memory,
+// for a flipped view as a button is, and for a rectangle that is not at the
+// origin. So the whole palette is read, and the piece is taken from it.
+- (NSBitmapImageRep *)_pixelsInRect:(NSRect)rect {
+    NSBitmapImageRep *all = [self bitmapImageRepForCachingDisplayInRect:[self bounds]];
+    if (!all || [all isPlanar] || [all bitsPerSample] != 8) return nil;
+    rect = NSIntegralRect(rect);
+    NSInteger width = NSWidth(rect), height = NSHeight(rect), size = [all samplesPerPixel];
+    NSInteger x = NSMinX(rect), y = [all pixelsHigh] - NSMaxY(rect);    // the rows go from the top
+    if ([all bitsPerPixel] != size * 8 || x < 0 || y < 0 || width < 1 || height < 1 ||
+        x + width > [all pixelsWide] || y + height > [all pixelsHigh]) return nil;
+    NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:width pixelsHigh:height
+        bitsPerSample:8 samplesPerPixel:size hasAlpha:[all hasAlpha] isPlanar:NO
+        colorSpaceName:[all colorSpaceName] bytesPerRow:width * size bitsPerPixel:size * 8];
+    for (NSInteger row = 0; row < height; row++) {
+        memcpy([rep bitmapData] + row * width * size,
+               [all bitmapData] + (y + row) * [all bytesPerRow] + x * size, width * size);
+    }
+    return rep;
+}
+
 - (NSImage *)_dragImageForItem:(NSString *)item {
     NSRect frame = [DSPaletteItems paletteFrameForItem:item];
     if (![DSPaletteItems isViewItem:item]) return [DSPaletteItems iconForItem:item];
     for (NSView *view in [self subviews]) {
         if (!NSEqualRects([view frame], frame)) continue;
-        NSBitmapImageRep *rep = [view bitmapImageRepForCachingDisplayInRect:[view bounds]];
+        NSBitmapImageRep *rep = [self _pixelsInRect:frame];
         if (rep) {
-            [view cacheDisplayInRect:[view bounds] toBitmapImageRep:rep];
             NSImage *image = [[NSImage alloc] initWithSize:frame.size];
             [image addRepresentation:rep];
             return image;

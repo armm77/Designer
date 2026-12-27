@@ -11,6 +11,7 @@
 */
 
 #import "DSDocument.h"
+#import "DSAppDelegate.h"
 #import "DSFormatters.h"
 #import <DesktopKit/NXTAlert.h>
 #import <DesktopKit/NXTSavePanel.h>
@@ -66,9 +67,13 @@ extern NSFont *DSFontOfObject(id object);
     NSArray *_selection;
     NSMapTable *_menuEditors;                        // menu → DSMenuEditor
     NSData *_lastSnapshot;                           // for undo
+    NSData *_savedSnapshot;                          // as it is on the disk
+    BOOL _undoneSinceSaved;                          // and an undo or a redo left it different
     BOOL _restoringSnapshot;
     BOOL _undoStepPending;
     BOOL _framesPending;
+    NSDate *_diskDate;                               // of the file, as it was read or saved
+    BOOL _autosaveFailed;                            // and it was said
 }
 
 #pragma mark - Active document
@@ -267,7 +272,13 @@ originalContentsURL:(NSURL *)original error:(NSError **)error {
         }
         if (ok && replaces) [fm removeItemAtPath:aside error:NULL];
     }
-    if (ok) return YES;
+    if (ok) {
+        if (operation == NSSaveOperation || operation == NSSaveAsOperation) {
+            _diskDate = [self _dateAtPath:path];
+            _autosaveFailed = NO;
+        }
+        return YES;
+    }
 
     [fm removeItemAtPath:fresh error:NULL];
     // Save has already renamed the document to its backup ("name~.gorm").
@@ -280,11 +291,81 @@ originalContentsURL:(NSURL *)original error:(NSError **)error {
     return NO;
 }
 
+- (BOOL)readFromURL:(NSURL *)url ofType:(NSString *)type error:(NSError **)error {
+    BOOL ok = [super readFromURL:url ofType:type error:error];
+    if (ok) {
+        _diskDate = [self _dateAtPath:[url path]];
+        _autosaveFailed = NO;
+    }
+    return ok;
+}
+
 - (BOOL)readFromFileWrapper:(NSFileWrapper *)wrapper ofType:(NSString *)type
                       error:(NSError **)error {
     BOOL ok = [DSGormArchive readDocument:self fromFileWrapper:wrapper error:error];
     if (ok) [self updateChangeCount:NSChangeCleared];
     return ok;
+}
+
+#pragma mark - Saving by time
+
+- (NSDate *)_dateAtPath:(NSString *)path {
+    path = [path stringByAppendingPathComponent:@"objects.gorm"];
+    return [[[NSFileManager defaultManager] attributesOfItemAtPath:path error:NULL] fileModificationDate];
+}
+
++ (void)setUpAutosave {
+    static NSTimer *timer;
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    NSInteger minutes = [defaults boolForKey:@"DSAutosave"]
+        ? MAX(1, MIN(60, [defaults integerForKey:@"DSAutosaveMinutes"])) : 0;
+    if (timer ? [timer timeInterval] == 60 * minutes : !minutes) return;
+    [timer invalidate];
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(_autosave) object:nil];
+    timer = minutes ? [NSTimer scheduledTimerWithTimeInterval:60 * minutes target:self selector:@selector(_autosave)
+                                                     userInfo:nil repeats:YES] : nil;
+}
+
+// Neither runs while the mouse drags something or a panel waits for an answer.
++ (void)_autosave {
+    BOOL waits = [(DSAppDelegate *)[NSApp delegate] isTesting];
+    if (!waits) {
+        for (DSDocument *document in [[NSDocumentController sharedDocumentController] documents]) {
+            if ([document _isEditingText]) waits = YES;
+            else [document _autosave];
+        }
+    }
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(_autosave) object:nil];
+    if (waits) [self performSelector:@selector(_autosave) withObject:nil afterDelay:3];
+}
+
+// A text in its place in a window or a menu: to save would end its editing.
+- (BOOL)_isEditingText {
+    NSMutableArray *windows = [[self windows] mutableCopy];
+    for (DSMenuEditor *editor in [self menuEditors]) [windows addObjectsFromArray:[editor windows]];
+    for (NSWindow *window in windows) {
+        if ([window isVisible] && [[window firstResponder] isKindOfClass:[NSText class]]) return YES;
+    }
+    return NO;
+}
+
+- (void)_autosave {
+    [self recordPendingUndoStep];
+    if (![self fileURL] || ![self isDocumentEdited]) return;    // a new one has no name yet
+    NSString *path = [[self fileURL] path];
+    NSDate *date = [self _dateAtPath:path];
+    NSString *problem = nil;
+    if (!date || !_diskDate || ![date isEqualToDate:_diskDate]) {
+        problem = @"the file was changed or removed by another application.";
+    } else {
+        NSError *error = nil;
+        if ([self saveToURL:[self fileURL] ofType:[self fileType] forSaveOperation:NSSaveOperation error:&error]) return;
+        problem = [error localizedRecoverySuggestion] ?: [error localizedDescription] ?: @"the files could not be written.";
+    }
+    if (_autosaveFailed) return;    // it was said once
+    _autosaveFailed = YES;
+    NXTRunAlertPanel(@"Automatic Saving", @"%@ is not being saved: %@\n\nUse Document > Save or Save As.", @"OK", nil, nil,
+                     [path lastPathComponent], problem);
 }
 
 #pragma mark - Objects
@@ -945,7 +1026,15 @@ static NSString *DSBaseNameForClass(NSString *className) {
     return [NSArchiver archivedDataWithRootObject:files];
 }
 
+// GNUstep adds the changes and takes away the undone ones: an undo after saving
+// can leave the count at zero, and the document would look saved.
+- (BOOL)isDocumentEdited { return _undoneSinceSaved || [super isDocumentEdited]; }
+
 - (void)updateChangeCount:(NSDocumentChangeType)change {
+    if (change == NSChangeCleared) {
+        _undoneSinceSaved = NO;
+        _savedSnapshot = _lastSnapshot;
+    }
     [super updateChangeCount:change];
     if (_restoringSnapshot) return;
     if (change == NSChangeDone) {
@@ -967,7 +1056,7 @@ static NSString *DSBaseNameForClass(NSString *className) {
 }
 
 - (void)_takeFirstSnapshot {
-    if (!_lastSnapshot) _lastSnapshot = [self _snapshot];
+    if (!_lastSnapshot) _savedSnapshot = _lastSnapshot = [self _snapshot];
 }
 
 - (void)_recordUndoStep {
@@ -1031,8 +1120,9 @@ static NSString *DSBaseNameForClass(NSString *className) {
         id menu = [self objectForName:name];
         if ([menu isKindOfClass:[NSMenu class]]) [self showMenu:menu];
     }
-    [super updateChangeCount:[[self undoManager] isUndoing] ? NSChangeUndone : NSChangeDone];
     _lastSnapshot = [self _snapshot];
+    _undoneSinceSaved = ![_lastSnapshot isEqualToData:_savedSnapshot];
+    [super updateChangeCount:[[self undoManager] isUndoing] ? NSChangeUndone : NSChangeDone];
     [[NSNotificationCenter defaultCenter]
         postNotificationName:DSDocumentContentsDidChangeNotification object:self];
 }

@@ -13,13 +13,15 @@
 */
 
 #import "DSAppDelegate.h"
+#import "DSDocument.h"
 #import "DSInfoPanel.h"
 #import <DesktopKit/NXTHelpPanel.h>
 
 NSString *const DSShowPalettesDefault = @"DSShowPalettesAtLaunch";
 
 static NSPanel *gPreferences;
-static NSButton *gPalettesSwitch;
+static NSButton *gPalettesSwitch, *gAutosaveSwitch;
+static NSTextField *gMinutes;
 
 @implementation DSAppDelegate (DSPanels)
 
@@ -29,19 +31,37 @@ static NSButton *gPalettesSwitch;
 
 - (void)showPreferences:(id)sender {
     if (!gPreferences) {
-        gPreferences = [[NSPanel alloc] initWithContentRect:NSMakeRect(200, 400, 300, 90)
+        gPreferences = [[NSPanel alloc] initWithContentRect:NSMakeRect(200, 400, 300, 118)
                                                   styleMask:NSTitledWindowMask | NSClosableWindowMask
                                                     backing:NSBackingStoreBuffered defer:NO];
         [gPreferences setTitle:@"Preferences"];
         [gPreferences setReleasedWhenClosed:NO];
         NSView *content = [gPreferences contentView];
 
-        gPalettesSwitch = [[NSButton alloc] initWithFrame:NSMakeRect(10, 52, 280, 20)];
+        gPalettesSwitch = [[NSButton alloc] initWithFrame:NSMakeRect(10, 80, 280, 20)];
         [gPalettesSwitch setButtonType:NSSwitchButton];
         [gPalettesSwitch setTitle:@"Show palettes and inspector at launch"];
         [gPalettesSwitch setTarget:self];
         [gPalettesSwitch setAction:@selector(_preferencesChanged:)];
         [content addSubview:gPalettesSwitch];
+
+        gAutosaveSwitch = [[NSButton alloc] initWithFrame:NSMakeRect(10, 52, 170, 20)];
+        [gAutosaveSwitch setButtonType:NSSwitchButton];
+        [gAutosaveSwitch setTitle:@"Save the interfaces every"];
+        [gAutosaveSwitch setTarget:self];
+        [gAutosaveSwitch setAction:@selector(_preferencesChanged:)];
+        [content addSubview:gAutosaveSwitch];
+        gMinutes = [[NSTextField alloc] initWithFrame:NSMakeRect(182, 51, 32, 21)];
+        [gMinutes setTarget:self];
+        [gMinutes setAction:@selector(_preferencesChanged:)];
+        [content addSubview:gMinutes];
+        NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(218, 52, 70, 18)];
+        [label setStringValue:@"minutes"];
+        [label setBezeled:NO];
+        [label setDrawsBackground:NO];
+        [label setEditable:NO];
+        [label setSelectable:NO];
+        [content addSubview:label];
 
         NSButton *ok = [[NSButton alloc] initWithFrame:NSMakeRect(210, 10, 80, 24)];
         [ok setTitle:@"OK"];
@@ -52,12 +72,18 @@ static NSButton *gPalettesSwitch;
     NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
     [gPalettesSwitch setState:[defaults objectForKey:DSShowPalettesDefault] == nil ||
                               [defaults boolForKey:DSShowPalettesDefault]];
+    [gAutosaveSwitch setState:[defaults boolForKey:@"DSAutosave"] ? NSOnState : NSOffState];
+    [gMinutes setIntegerValue:[defaults integerForKey:@"DSAutosaveMinutes"]];
     [gPreferences makeKeyAndOrderFront:nil];
 }
 
 - (void)_preferencesChanged:(id)sender {
     NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
     [defaults setBool:[gPalettesSwitch state] == NSOnState forKey:DSShowPalettesDefault];
+    [defaults setBool:[gAutosaveSwitch state] == NSOnState forKey:@"DSAutosave"];
+    if ([gMinutes integerValue] > 0) [defaults setInteger:MIN(60, [gMinutes integerValue]) forKey:@"DSAutosaveMinutes"];
+    [gMinutes setIntegerValue:[defaults integerForKey:@"DSAutosaveMinutes"]];
+    [DSDocument setUpAutosave];
     [defaults synchronize];
 }
 

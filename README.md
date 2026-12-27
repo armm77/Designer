@@ -16,6 +16,7 @@ This application is intended to be a recreation of **Interface Builder** 4.2, cr
 * **Classes:** make subclasses, add outlets and actions, read headers and create the `.h` and `.m` files.
 * **Formatters** for numbers and dates.
 * **Images and sounds** kept in the interface.
+* **Saving by time**, for who wants it.
 * **Test Interface:** try the windows and menus without building the program.
 * **Interfaces of OPENSTEP:** opens `.nib` files and saves them as `.gorm`.
 

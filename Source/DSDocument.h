@@ -91,6 +91,9 @@ extern NSString *const DSMainMenuName;        // NSMenu
 /// The .nib of OPENSTEP this interface was read from, until it is saved.
 @property (nonatomic, copy, nullable) NSString *importedPath;
 
+/// Saves the documents with changes each so many minutes, as the preferences say.
++ (void)setUpAutosave;
+
 /// Adds a top-level object (window, menu, custom object), names it and,
 /// for a window, prepares it for editing.
 - (void)addTopLevelObject:(id)object;
