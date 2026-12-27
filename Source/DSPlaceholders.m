@@ -142,12 +142,14 @@ NSString *const DSTestActionNotification = @"DSTestAction";
     return self;
 }
 
-// Action messages take one argument: "name:".
+// Action messages take one argument: "name:". So do some that are asked to a
+// delegate, as windowShouldClose:, and those have no answer here.
 static BOOL DSIsActionSelector(SEL selector) {
     NSString *name = NSStringFromSelector(selector);
     NSRange colon = [name rangeOfString:@":"];
     return colon.location == [name length] - 1 && ![name hasPrefix:@"set"] &&
-           ![name hasPrefix:@"_"];
+           ![name hasPrefix:@"_"] && ![name rangeOfString:@"Should"].length &&
+           ![name rangeOfString:@"WillReturn"].length;
 }
 
 - (BOOL)respondsToSelector:(SEL)selector {
@@ -157,7 +159,7 @@ static BOOL DSIsActionSelector(SEL selector) {
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)selector {
     NSMethodSignature *signature = [super methodSignatureForSelector:selector];
     if (!signature && DSIsActionSelector(selector)) {
-        signature = [NSMethodSignature signatureWithObjCTypes:"v@:@"];
+        signature = [NSMethodSignature signatureWithObjCTypes:"q@:@"];    // see below
     }
     return signature;
 }
@@ -167,10 +169,21 @@ static BOOL DSIsActionSelector(SEL selector) {
         [super forwardInvocation:invocation];
         return;
     }
+    // Nobody reads the answer of an action, but if it was something else it
+    // must not be what was in the register.
+    long long nothing = 0;
+    [invocation setReturnValue:&nothing];
     [[NSNotificationCenter defaultCenter]
         postNotificationName:DSTestActionNotification object:self
                     userInfo:@{ @"action" : NSStringFromSelector([invocation selector]) }];
 }
+
+// As the source of a table or a list it has nothing: with an answer that was
+// not a number the table drew rows without end.
+- (NSInteger)numberOfRowsInTableView:(NSTableView *)view { return 0; }
+- (id)tableView:(NSTableView *)view objectValueForTableColumn:(NSTableColumn *)column row:(NSInteger)row { return nil; }
+- (NSInteger)numberOfItemsInComboBox:(NSComboBox *)box { return 0; }
+- (id)comboBox:(NSComboBox *)box objectValueForItemAtIndex:(NSInteger)index { return nil; }
 
 // Its actions are only told: the items of the menus stay enabled.
 - (BOOL)validateMenuItem:(id <NSMenuItem>)item { return YES; }

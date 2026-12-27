@@ -72,6 +72,7 @@ extern NSFont *DSFontOfObject(id object);
     BOOL _restoringSnapshot;
     BOOL _undoStepPending;
     BOOL _framesPending;
+    NSDate *_shownDate;
     NSDate *_diskDate;                               // of the file, as it was read or saved
     BOOL _autosaveFailed;                            // and it was said
 }
@@ -167,6 +168,7 @@ static BOOL gDSReadingDocument = NO;
 - (void)showWindows {
     [super showWindows];
     NSMenu *mainMenu = [self mainMenu];
+    _shownDate = [NSDate date];
     if (mainMenu) [self showMenu:mainMenu];
     for (NSWindow *window in [self windows]) {
         if ([self isVisibleAtLaunch:window]) [window orderFront:nil];
@@ -919,6 +921,7 @@ static NSString *DSBaseNameForClass(NSString *className) {
 }
 
 - (void)showWindow:(NSWindow *)window {
+    if (![window isVisible]) _shownDate = [NSDate date];
     [window makeKeyAndOrderFront:nil];
     [self makeActive];
 }
@@ -998,15 +1001,21 @@ static NSString *DSBaseNameForClass(NSString *className) {
                                                object:nil];
     _framesPending = NO;
     BOOL changed = NO;
+    // As a window appears, the window manager may put it in another place.
+    BOOL appears = _shownDate && -[_shownDate timeIntervalSinceNow] < 1.5;
     for (NSWindow *window in [self windows]) {
         NSString *frame = NSStringFromRect([window frame]);
-        if ([[_windowFrames objectForKey:window] isEqualToString:frame]) continue;
+        NSString *old = [_windowFrames objectForKey:window];
+        if ([old isEqualToString:frame]) continue;
         [_windowFrames setObject:frame forKey:window];
-        changed = YES;
+        if (!appears || !old || !NSEqualSizes(NSRectFromString(old).size, [window frame].size)) changed = YES;
     }
     if (changed) [self updateChangeCount:NSChangeDone];
     // The first one may have been taken while the window was out of its place.
-    else if (_lastSnapshot && !_undoStepPending) _lastSnapshot = [self _snapshot];
+    else if (_lastSnapshot && !_undoStepPending) {
+        _lastSnapshot = [self _snapshot];
+        if (![self isDocumentEdited]) _savedSnapshot = _lastSnapshot;
+    }
 }
 
 #pragma mark - Undo

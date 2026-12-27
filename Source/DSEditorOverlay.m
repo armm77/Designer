@@ -50,6 +50,11 @@ static NSRect DSHandleRect(NSRect r, DSHandle h) {
     NSTextField *_textEditor;
     id _editedObject;
     void (^_applyText)(NSString *text);
+    // The content view while the overlay is on it, whether it resizes its
+    // subviews in the application, and its height.
+    NSView *_heldView;
+    BOOL _heldResizes;
+    CGFloat _heldHeight;
 }
 
 
@@ -63,9 +68,48 @@ static NSRect DSHandleRect(NSRect r, DSHandle h) {
     return self;
 }
 
+// As in Interface Builder, the views keep their size and their distance from the
+// top left corner of the window while it is resized here: Autosizing is for the
+// application, and for Test Interface.
+- (void)_holdContentView:(NSView *)contentView {
+    if (contentView == _heldView) return;
+    [self _releaseContentView];
+    _heldView = contentView;
+    _heldResizes = [contentView autoresizesSubviews];
+    _heldHeight = NSHeight([contentView frame]);
+    [contentView setAutoresizesSubviews:NO];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(_contentViewResized:)
+                                                 name:NSViewFrameDidChangeNotification object:contentView];
+}
+
+- (void)_releaseContentView {
+    if (!_heldView) return;
+    [[NSNotificationCenter defaultCenter] removeObserver:self name:NSViewFrameDidChangeNotification object:_heldView];
+    [_heldView setAutoresizesSubviews:_heldResizes];
+    _heldView = nil;
+}
+
+- (void)_contentViewResized:(NSNotification *)note {
+    CGFloat change = NSHeight([_heldView frame]) - _heldHeight;
+    _heldHeight += change;
+    if (change && ![_heldView isFlipped]) {
+        [self endTextEditing];
+        for (NSView *view in [[_heldView subviews] copy]) {
+            if (view == self) continue;
+            NSPoint origin = [view frame].origin;
+            [view setFrameOrigin:NSMakePoint(origin.x, origin.y + change)];
+        }
+    }
+    [self setFrame:[_heldView bounds]];
+    [_heldView setNeedsDisplay:YES];
+}
+
+- (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; }
+
 - (void)attach {
     NSView *contentView = [_editedWindow contentView];
     if (!contentView) return;
+    [self _holdContentView:contentView];
     [self setFrame:[contentView bounds]];
     if ([self superview] != contentView || [[contentView subviews] lastObject] != self) {
         [self removeFromSuperview];
@@ -82,6 +126,7 @@ static NSRect DSHandleRect(NSRect r, DSHandle h) {
 - (void)detach {
     [self endTextEditing];
     [self removeFromSuperview];
+    [self _releaseContentView];
 }
 
 - (BOOL)isOpaque { return NO; }

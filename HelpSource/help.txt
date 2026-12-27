@@ -30,6 +30,8 @@ Drag an object from a palette into a window to add it. Drag a window or a panel 
 * Editing | Selecting, moving and resizing
 Click an object to select it; Shift-click adds to the selection. Drag on an empty part of a window to select the objects inside a rectangle.
 
+When a window is resized here its objects stay where they are, counted from the top left corner; Test Interface shows how they grow with it, as set in the Size inspector.
+
 Drag a selected object to move it; drag one of its handles to resize it. The arrow keys move the selection by one point, ten with Shift. Delete removes it.
 
 Double-click a button, a text field, a title or the title of a box to change its text in place. Return or a click elsewhere applies it; Escape leaves it as it was.

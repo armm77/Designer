@@ -284,6 +284,17 @@ static void DSSetWindowsMenu(NSMenu *menu) {
 
 - (BOOL)isTesting { return _testing; }
 
+// Quit of the tested interface ends the test at once: NSApplication would ask
+// before about the documents that are not saved.
+- (void)_quitEndsTestIn:(NSMenu *)menu {
+    for (NSMenuItem *item in [menu itemArray]) {
+        if ([item submenu]) [self _quitEndsTestIn:[item submenu]];
+        if (!sel_isEqual([item action], @selector(terminate:))) continue;
+        [item setTarget:self];
+        [item setAction:@selector(stopTest:)];
+    }
+}
+
 - (void)testInterface:(id)sender {
     DSDocument *document = [DSDocument activeDocument];
     if (_testing || !document) {
@@ -324,6 +335,7 @@ static void DSSetWindowsMenu(NSMenu *menu) {
         [menu addItemWithTitle:@"Quit" action:@selector(terminate:) keyEquivalent:@"q"];
         [NSApp setMainMenu:menu];
     }
+    [self _quitEndsTestIn:[NSApp mainMenu]];
     [_savedMainMenu close];   // only the menu of the interface stays
 }
 
