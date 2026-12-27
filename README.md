@@ -85,6 +85,7 @@ Designer/
 │   ├── DSAppDelegate        Application delegate and Test Interface.
 │   ├── DSCommands           Commands of the menus.
 │   ├── DSPanels             Preferences and help.
+│   ├── DSScroller           Groove of the scrollers with any backend.
 │   ├── DSDocument           An interface: objects, names, classes,
 │   │                        connections, images and sounds.
 │   ├── DSDocumentWindowController

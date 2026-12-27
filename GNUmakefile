@@ -85,6 +85,7 @@ Designer_OBJC_FILES = \
 	Source/DSListView.m \
 	Source/DSCommands.m \
 	Source/DSPanels.m \
+	Source/DSScroller.m \
 	Source/DSClassesView.m \
 	Source/DSResourcesView.m \
 	Source/DSWaveformView.m \
