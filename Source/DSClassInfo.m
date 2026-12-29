@@ -343,14 +343,28 @@ static NSString *DSStripComments(NSString *source) {
             for (NSString *decl in [ivars componentsSeparatedByString:@";"]) {
                 NSString *d = [decl stringByTrimmingCharactersInSet:
                                [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+                for (NSString *access in @[ @"@public", @"@protected", @"@private", @"@package" ]) {
+                    if ([d hasPrefix:access]) d = [[d substringFromIndex:[access length]] stringByTrimmingCharactersInSet:
+                                                   [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+                }
+                // Protocols, that can have commas.
+                NSRange less, more;
+                while ((less = [d rangeOfString:@"<"]).location != NSNotFound &&
+                       (more = [d rangeOfString:@">" options:NSBackwardsSearch]).location != NSNotFound &&
+                       more.location > less.location) {
+                    d = [d stringByReplacingCharactersInRange:NSMakeRange(less.location, NSMaxRange(more) - less.location)
+                                                   withString:@" "];
+                }
                 BOOL isOutlet = [d hasPrefix:@"IBOutlet"] || [d hasPrefix:@"id "] ||
-                                [d hasPrefix:@"id\t"];
+                                [d hasPrefix:@"id\t"] || [d hasPrefix:@"id\n"];
                 if (!isOutlet) continue;
-                NSArray *parts = [d componentsSeparatedByCharactersInSet:
-                                  [NSCharacterSet characterSetWithCharactersInString:@" \t*,"]];
-                NSString *last = nil;
-                for (NSString *p in parts) if ([p length]) last = p;
-                if (last && ![last isEqualToString:@"id"]) [outlets addObject:last];
+                // One declaration can have many: "id a, b, *c;".
+                for (NSString *part in [d componentsSeparatedByString:@","]) {
+                    NSString *last = nil;
+                    for (NSString *p in [part componentsSeparatedByCharactersInSet:[identifier invertedSet]])
+                        if ([p length]) last = p;
+                    if (last && ![last isEqualToString:@"id"]) [outlets addObject:last];
+                }
             }
             body = [body substringFromIndex:NSMaxRange(close)];
         }
