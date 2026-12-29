@@ -11,6 +11,7 @@
 */
 
 #import "DSEditorOverlay.h"
+#import "DSPlaceholders.h"
 #import "DSGrid.h"
 #import "DSGuides.h"
 #import "DSDocument.h"
@@ -288,6 +289,7 @@ static NSRect DSHandleRect(NSRect r, DSHandle h) {
 
 - (NSRect)rectOfPart:(id)part {
     NSView *view = [_document viewOfPart:part];
+    if ([part isKindOfClass:[NSView class]]) return NSIntersectionRect([self _rectOfView:[part superview]], [self _rectOfView:part]);
     if ([part isKindOfClass:[NSTableColumn class]]) {
         NSTableView *table = [part tableView];
         NSUInteger index = [[table tableColumns] indexOfObjectIdenticalTo:part];
@@ -317,6 +319,7 @@ static NSRect DSHandleRect(NSRect r, DSHandle h) {
     }
     if (![view isKindOfClass:[NSScrollView class]]) return nil;
     NSTableView *table = [(NSScrollView *)view documentView];
+    if ([table isKindOfClass:[DSCustomView class]]) return NSPointInRect(point, [self rectOfPart:table]) ? table : nil;
     if (![table isKindOfClass:[NSTableView class]]) return nil;
     for (NSTableColumn *column in [table tableColumns]) {
         NSRect r = [self rectOfPart:column];

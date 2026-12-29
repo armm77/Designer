@@ -468,11 +468,17 @@ originalContentsURL:(NSURL *)original error:(NSError **)error {
 
 #pragma mark - Parts
 
+// A custom view that a scroll view shows.
+static BOOL DSIsScrolledView(id object) {
+    return [object isKindOfClass:[DSCustomView class]] && [[object superview] isKindOfClass:[NSClipView class]];
+}
+
 + (BOOL)isPart:(id)object {
-    return [object isKindOfClass:[NSCell class]] || [object isKindOfClass:[NSTableColumn class]];
+    return DSIsScrolledView(object) || [object isKindOfClass:[NSCell class]] || [object isKindOfClass:[NSTableColumn class]];
 }
 
 - (NSView *)viewOfPart:(id)part {
+    if (DSIsScrolledView(part)) return [part enclosingScrollView];
     BOOL cell = [part isKindOfClass:[NSCell class]];
     BOOL column = [part isKindOfClass:[NSTableColumn class]];
     if (!cell && !column) {
@@ -547,6 +553,8 @@ static NSArray *DSPartsOfView(NSView *view) {
 // A cell takes with it its row, or its column in a matrix of one row; the
 // last one stays.
 - (void)_removePart:(id)part {
+    // It goes with the scroll view.
+    if (DSIsScrolledView(part)) { NSBeep(); return; }
     NSView *view = [self viewOfPart:part];
     if ([part isKindOfClass:[NSTableColumn class]]) {
         NSTableView *table = [part tableView];

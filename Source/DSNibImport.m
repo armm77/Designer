@@ -447,6 +447,8 @@ static id DSObject(id value) { return value == [NSNull null] ? nil : value; }
             id contents = [self _contents:item];
             if (contents) [combo addItemWithObjectValue:contents];
         }
+        // After the items: with a source of data they cannot be added.
+        [combo setUsesDataSource:[v[2] boolValue]];
     }
 }
 
@@ -1048,6 +1050,8 @@ static NSString *const kMenuTypes = @"ffccc@@@@";
         ? [NSPanel class] : [NSWindow class];
     NSUInteger style = [v[0] unsignedIntValue] & (NSTitledWindowMask | NSClosableWindowMask |
                                                    NSMiniaturizableWindowMask | NSResizableWindowMask);
+    // There, the buttons were enough to have a title bar; here it has to be said.
+    if (style) style |= NSTitledWindowMask;
     NSBackingStoreType backing = [v[1] intValue];
     GSWindowTemplateFlags flags;
     int32_t word = [v[6] intValue];

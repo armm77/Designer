@@ -165,6 +165,21 @@ static NSButtonType DSButtonTypeOfButton(id button) {
     return NSMomentaryPushInButton;
 }
 
+static DSAttributeSpec *DSKeySpec(void) {
+    // The keys that cannot be seen are written as in a string of C.
+    NSArray *names = @[ @"\\r", @"\\t", @"\\e", @"\\d" ], *keys = @[ @"\r", @"\t", @"\033", @"\177" ];
+    return [DSAttributeSpec label:@"Key" type:DSAttributeString
+        getter:^id(id o, DSDocument *d) {
+            NSString *key = [o keyEquivalent] ?: @"";
+            NSUInteger i = [keys indexOfObject:key];
+            return i == NSNotFound ? key : names[i];
+        }
+        setter:^(id o, id v, DSDocument *d) {
+            NSUInteger i = [names indexOfObject:v ?: @""];
+            [(NSButtonCell *)o setKeyEquivalent:i == NSNotFound ? (v ?: @"") : keys[i]];
+        }];
+}
+
 static DSAttributeSpec *DSImageNameSpec(NSString *label, NSString *key) {
     return [DSAttributeSpec label:label type:DSAttributeString
         getter:^id(id o, DSDocument *d) { return [[o valueForKey:key] name] ?: @""; }
@@ -180,6 +195,8 @@ static DSAttributeSpec *DSWindowStyleSpec(NSString *label, NSUInteger bit) {
         getter:^id(NSWindow *w, DSDocument *d) { return @(([w styleMask] & bit) != 0); }
         setter:^(NSWindow *w, id v, DSDocument *d) {
             NSUInteger mask = [v boolValue] ? ([w styleMask] | bit) : ([w styleMask] & ~bit);
+            // Without a title bar the buttons have no place.
+            if (mask) mask |= NSTitledWindowMask;
             [d replaceWindow:w withStyleMask:mask];
         }];
 }
@@ -238,7 +255,7 @@ static NSArray *DSCellSpecs(NSCell *cell) {
             [DSAttributeSpec key:@"alternateTitle" label:@"Alt. title" type:DSAttributeString],
             DSImageNameSpec(@"Icon", @"image"),
             DSImageNameSpec(@"Alt. icon", @"alternateImage"),
-            [DSAttributeSpec key:@"keyEquivalent" label:@"Key" type:DSAttributeString],
+            DSKeySpec(),
             type, DSCellStateSpec(), tag, font,
         ]];
         [specs addObjectsFromArray:options];
@@ -516,7 +533,7 @@ static void DSSetTabLabels(NSTabView *tabs, NSString *text, DSDocument *document
                     [i setTitle:v ?: @""];
                     if ([i submenu]) [[i submenu] setTitle:v ?: @""];
                 }],
-            [DSAttributeSpec key:@"keyEquivalent" label:@"Key" type:DSAttributeString],
+            DSKeySpec(),
             [DSAttributeSpec key:@"tag" label:@"Tag" type:DSAttributeInteger],
             [DSAttributeSpec key:@"enabled" label:@"Enabled" type:DSAttributeBool],
             [DSAttributeSpec key:@"state" label:@"State" options:@[
@@ -712,7 +729,7 @@ static void DSSetTabLabels(NSTabView *tabs, NSString *text, DSDocument *document
             [DSAttributeSpec key:@"alternateTitle" label:@"Alt. title" type:DSAttributeString],
             DSImageNameSpec(@"Icon", @"image"),
             DSImageNameSpec(@"Alt. icon", @"alternateImage"),
-            [DSAttributeSpec key:@"keyEquivalent" label:@"Key" type:DSAttributeString],
+            DSKeySpec(),
             type,
             [DSAttributeSpec key:@"bezelStyle" label:@"Bezel" options:DSBezelOptions()],
             [DSAttributeSpec key:@"state" label:@"State" options:DSStateOptions()],

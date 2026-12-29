@@ -1642,7 +1642,7 @@ static NSImage *DSSoundButtonImage(NSString *kind, BOOL enabled) {
 
 - (NSString *)_baseClassOf:(id)object {
     DSDocument *doc = _document;
-    if (object == doc.firstResponder || [DSDocument isPart:object]) return nil;
+    if (object == doc.firstResponder || ([DSDocument isPart:object] && ![object isKindOfClass:[NSView class]])) return nil;
     if (object == doc.owner || [object isKindOfClass:[DSObjectProxy class]]) return @"NSObject";
     if ([object isKindOfClass:[DSCustomView class]]) return @"NSView";
     return NSStringFromClass([object class]);
@@ -1683,6 +1683,15 @@ static NSImage *DSSoundButtonImage(NSString *kind, BOOL enabled) {
                 [DSClassInfo isClass:name kindOf:@"NSWindow" document:_document]) {
                 [classes removeObject:name];
             }
+        }
+    }
+    else if (![_object isKindOfClass:[DSCustomView class]]) {
+        // A window cannot be read back as a panel, nor a button as a pop-up
+        // button: only the class of the object and those of the document made from it.
+        for (NSString *name in [classes copy]) {
+            NSString *c = name;
+            while ([DSClassInfo isCustomClass:c document:_document]) c = [DSClassInfo superclassOf:c document:_document];
+            if (![c isEqualToString:base]) [classes removeObject:name];
         }
     }
     NSString *current = [_document classNameForObject:_object];
