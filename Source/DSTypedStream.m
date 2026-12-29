@@ -131,8 +131,13 @@ enum { kShort = 0x81, kLong = 0x82, kFloat = 0x83, kNew = 0x84, kNil = 0x85, kEn
     return table[label];
 }
 
+NSString *DSArchivedText(NSData *data) {
+    return [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] ?:
+           [[NSString alloc] initWithData:data encoding:NSNEXTSTEPStringEncoding];
+}
+
 static NSString *DSText(const void *bytes, NSUInteger length) {
-    return [[NSString alloc] initWithBytes:bytes length:length encoding:NSNEXTSTEPStringEncoding] ?: @"";
+    return DSArchivedText([NSData dataWithBytes:bytes length:length]) ?: @"";
 }
 
 - (NSString *)_sharedString {

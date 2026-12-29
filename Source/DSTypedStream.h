@@ -38,6 +38,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (BOOL)isKindOf:(NSString *)className;
 @end
 
+// The text of an archive: UTF-8 in the last ones, NEXTSTEP in the others.
+extern NSString *DSArchivedText(NSData *data);
+
 /// Reads the archives of NSArchiver in OPENSTEP ("typedstream"), without the
 /// classes of the objects.
 @interface DSTypedStream : NSObject

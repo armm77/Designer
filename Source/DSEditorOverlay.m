@@ -64,6 +64,9 @@ static NSRect DSHandleRect(NSRect r, DSHandle h) {
         _editedWindow = window;
         [self setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
         [self registerForDraggedTypes:@[ DSPaletteItemPboardType ]];
+        // The inspector shows the text that is here, not the one before.
+        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(_windowResignedKey:)
+                                                     name:NSWindowDidResignKeyNotification object:window];
     }
     return self;
 }
@@ -103,6 +106,8 @@ static NSRect DSHandleRect(NSRect r, DSHandle h) {
     [self setFrame:[_heldView bounds]];
     [_heldView setNeedsDisplay:YES];
 }
+
+- (void)_windowResignedKey:(NSNotification *)note { [self endTextEditing]; }
 
 - (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; }
 

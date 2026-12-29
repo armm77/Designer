@@ -86,6 +86,12 @@ extern NSString *const DSMainMenuName;        // NSMenu
 - (BOOL)addResourceAtPath:(NSString *)path;
 - (void)removeResource:(NSString *)fileName;
 + (BOOL)isImageFile:(NSString *)fileName;
+// An empty image that stands for one that is not here yet. Adding a file with
+// its name fills it, wherever it is used.
++ (NSImage *)missingImageNamed:(NSString *)name;
++ (NSArray<NSImage *> *)missingImages;
+// The images that were missing and have a file now.
++ (NSArray<NSImage *> *)filledImages;
 + (BOOL)isSoundFile:(NSString *)fileName;
 
 /// The .nib of OPENSTEP this interface was read from, until it is saved.

@@ -186,7 +186,7 @@ static id DSObject(id value) { return value == [NSNull null] ? nil : value; }
     if (![object isKindOf:@"NSString"]) return nil;
     NSData *data = [[object.groups firstObject].values firstObject];
     if (![data isKindOfClass:[NSData class]]) return nil;
-    return [[NSString alloc] initWithData:data encoding:NSNEXTSTEPStringEncoding];
+    return DSArchivedText(data);
 }
 
 - (NSArray *)_array:(id)value {
@@ -283,9 +283,8 @@ static id DSObject(id value) { return value == [NSNull null] ? nil : value; }
                             @"NXradio" : @"NSRadioButton", @"NXradioH" : @"NSHighlightedRadioButton" };
     image = [NSImage imageNamed:here[name] ?: name];
     if (!image) {
-        // The application has it: its name is what is saved.
-        image = [[NSImage alloc] initWithSize:NSMakeSize(16, 16)];
-        [image setName:name];
+        // The application may have it: until it is added, its name is what is saved.
+        image = [DSDocument missingImageNamed:name];
         if (![_lostImages containsObject:name]) [_lostImages addObject:name];
     }
     [_made setObject:image forKey:object];

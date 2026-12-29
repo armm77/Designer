@@ -909,6 +909,11 @@ static NSString *DSBaseNameForClass(NSString *className) {
     if (object && [topic length]) [_helpTopics setObject:[topic copy] forKey:object];
 }
 
+// Used when loading: no change to the document.
+- (void)_adoptDesignValue:(id)value forKey:(NSString *)key ofWindow:(NSWindow *)window {
+    ((NSMutableDictionary *)[_windowDesign objectForKey:window])[key] = value;
+}
+
 - (id)designValueForKey:(NSString *)key ofWindow:(NSWindow *)window {
     return [_windowDesign objectForKey:window][key];
 }
@@ -1178,11 +1183,42 @@ static NSString *DSBaseNameForClass(NSString *className) {
                containsObject:[[fileName pathExtension] lowercaseString]];
 }
 
+static NSMutableArray<NSImage *> *gDSMissingImages, *gDSFilledImages;
+
++ (NSImage *)missingImageNamed:(NSString *)name {
+    NSImage *image = [[NSImage alloc] initWithSize:NSMakeSize(16, 16)];
+    [image setName:name];
+    if (!gDSMissingImages) gDSMissingImages = [NSMutableArray array];
+    [gDSMissingImages addObject:image];
+    return image;
+}
+
++ (NSArray<NSImage *> *)missingImages { return [gDSMissingImages copy] ?: @[]; }
++ (NSArray<NSImage *> *)filledImages { return [gDSFilledImages copy] ?: @[]; }
+
+// The views that use a missing image keep it: it is given what the file has.
+- (void)_fillImage:(NSImage *)image with:(NSData *)data {
+    NSImage *found = [[NSImage alloc] initWithData:data];
+    if (![[found representations] count]) return;
+    for (NSImageRep *rep in [[image representations] copy]) [image removeRepresentation:rep];
+    [image addRepresentations:[found representations]];
+    [image setSize:[found size]];
+    [gDSMissingImages removeObjectIdenticalTo:image];
+    if (!gDSFilledImages) gDSFilledImages = [NSMutableArray array];
+    [gDSFilledImages addObject:image];
+    for (NSWindow *window in [self windows]) [[window contentView] setNeedsDisplay:YES];
+}
+
 // While editing, images are known by name, as they will be in the application.
 - (void)_registerResource:(NSString *)fileName {
     NSString *name = [fileName stringByDeletingPathExtension];
     NSData *data = _resources[fileName];
-    if ([DSDocument isImageFile:fileName] && ![NSImage imageNamed:name]) {
+    NSImage *known = [DSDocument isImageFile:fileName] ? [NSImage imageNamed:name] : nil;
+    // One read from an interface by its name, and not found, has nothing in it.
+    if (known && ([gDSMissingImages containsObject:known] ||
+                  ![[known representations] count])) {
+        [self _fillImage:known with:data];
+    } else if ([DSDocument isImageFile:fileName] && !known) {
         NSImage *image = [[NSImage alloc] initWithData:data];
         [image setName:name];
     } else if ([DSDocument isSoundFile:fileName] && ![NSSound soundNamed:name]) {

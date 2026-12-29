@@ -23,6 +23,7 @@
 - (void)_setName:(NSString *)name forObject:(id)object;
 - (void)_adoptTopLevelObject:(id)object;
 - (void)_adoptHelpTopic:(NSString *)topic forObject:(id)object;
+- (void)_adoptDesignValue:(id)value forKey:(NSString *)key ofWindow:(NSWindow *)window;
 @end
 
 // ── Loading for editing ───────────────────────────────────────────────────────
@@ -61,7 +62,24 @@ void DSReflectScrollers(NSView *view) {
     for (NSView *subview in [view subviews]) DSReflectScrollers(subview);
 }
 
+// Saved in the place of an image that is not here: only its name.
+@interface DSImageName : NSObject <NSCoding>
+@property (nonatomic, copy) NSString *name;
+@end
+
+@implementation DSImageName
+- (Class)classForCoder { return [NSImage class]; }
+- (Class)classForArchiver { return [NSImage class]; }
+- (id)initWithCoder:(NSCoder *)coder { return nil; }
+- (void)encodeWithCoder:(NSCoder *)coder {
+    BOOL byName = YES;
+    [coder encodeValueOfObjCType:@encode(BOOL) at:&byName];
+    [coder encodeObject:_name];
+}
+@end
+
 @interface DSUnarchiver : NSUnarchiver
+@property (nonatomic, readonly) NSMapTable *windowTemplates;  // window → its template
 @property (nonatomic, readonly) NSMapTable *swappedClasses;  // object → class name
 @end
 
@@ -70,6 +88,7 @@ void DSReflectScrollers(NSView *view) {
 - (id)initForReadingWithData:(NSData *)data {
     if ((self = [super initForReadingWithData:data])) {
         _swappedClasses = DSIdentityMapTable();
+        _windowTemplates = DSIdentityMapTable();
     }
     return self;
 }
@@ -78,6 +97,8 @@ void DSReflectScrollers(NSView *view) {
     if ([anObject isKindOfClass:[GSClassSwapper class]] && replacement) {
         NSString *className = [(GSClassSwapper *)anObject className];
         if (className) [_swappedClasses setObject:className forKey:replacement];
+        // It has not read its own values yet.
+        if ([anObject isKindOfClass:[GSWindowTemplate class]]) [_windowTemplates setObject:anObject forKey:replacement];
     }
     [super replaceObject:anObject withObject:replacement];
 }
@@ -235,6 +256,20 @@ static NSString *const DSToolTipHelpKey = @"NSToolTipHelpKey";
         [container customClasses][[document nameForObject:view]] = custom;
     }
 
+    for (NSImage *image in [DSDocument missingImages]) {
+        DSImageName *name = [[DSImageName alloc] init];
+        name.name = [image name];
+        [archiver replaceObject:image withObject:name];
+        [templates addObject:name];
+    }
+    // These could be saved by their name too, and the interface has the image.
+    for (NSImage *image in [DSDocument filledImages]) {
+        NSImage *whole = [[NSImage alloc] initWithSize:[image size]];
+        [whole addRepresentations:[image representations]];
+        [archiver replaceObject:image withObject:whole];
+        [templates addObject:whole];
+    }
+
     NSMutableArray *editState = [NSMutableArray array];
     for (NSWindow *window in windows) {
         [editState addObject:@[ @([window isReleasedWhenClosed]), @([window hidesOnDeactivate]),
@@ -383,6 +418,11 @@ static NSString *const DSToolTipHelpKey = @"NSToolTipHelpKey";
         if ([window isKindOfClass:[NSWindow class]]) {
             [document setVisibleAtLaunch:YES forWindow:window];
         }
+    }
+
+    for (NSWindow *window in unarchiver.windowTemplates) {
+        [document _adoptDesignValue:@([[unarchiver.windowTemplates objectForKey:window] deferFlag])
+                            forKey:@"deferred" ofWindow:window];
     }
 
     // Custom classes of windows and views.
