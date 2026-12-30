@@ -1041,53 +1041,53 @@ static void DSTemplateLine(NSPanel *panel, CGFloat y) {
     NSArray *selection = [document selection];
     NSUInteger views = [[self _selectedViews] count];
 
-    if (action == @selector(undo:)) return [[document undoManager] canUndo];
-    if (action == @selector(redo:)) return [[document undoManager] canRedo];
-    if (action == @selector(paste:)) {
+    if (sel_isEqual(action, @selector(undo:))) return [[document undoManager] canUndo];
+    if (sel_isEqual(action, @selector(redo:))) return [[document undoManager] canRedo];
+    if (sel_isEqual(action, @selector(paste:))) {
         return document && [[NSPasteboard generalPasteboard] dataForType:DSObjectsPboardType] != nil;
     }
-    if (action == @selector(copy:) || action == @selector(cut:) || action == @selector(duplicate:)) {
+    if (sel_isEqual(action, @selector(copy:)) || sel_isEqual(action, @selector(cut:)) || sel_isEqual(action, @selector(duplicate:))) {
         return [selection count] > 0 && ![selection[0] isKindOfClass:[DSClassRef class]] &&
                ![DSDocument isPart:selection[0]] &&
                ![selection[0] isKindOfClass:[DSResourceRef class]] &&
                ![selection[0] isKindOfClass:[DSPlaceholder class]];
     }
-    if (action == @selector(delete:)) return [selection count] > 0;
-    if (action == @selector(selectAll:)) return document != nil;
-    if (action == @selector(alignLeftEdges:) || action == @selector(alignRightEdges:) ||
-        action == @selector(alignTopEdges:) || action == @selector(alignBottomEdges:) ||
-        action == @selector(alignVerticalCenters:) || action == @selector(alignHorizontalCenters:) ||
-        action == @selector(makeSameSize:) || action == @selector(makeRow:) ||
-        action == @selector(makeColumn:)) {
+    if (sel_isEqual(action, @selector(delete:))) return [selection count] > 0;
+    if (sel_isEqual(action, @selector(selectAll:))) return document != nil;
+    if (sel_isEqual(action, @selector(alignLeftEdges:)) || sel_isEqual(action, @selector(alignRightEdges:)) ||
+        sel_isEqual(action, @selector(alignTopEdges:)) || sel_isEqual(action, @selector(alignBottomEdges:)) ||
+        sel_isEqual(action, @selector(alignVerticalCenters:)) || sel_isEqual(action, @selector(alignHorizontalCenters:)) ||
+        sel_isEqual(action, @selector(makeSameSize:)) || sel_isEqual(action, @selector(makeRow:)) ||
+        sel_isEqual(action, @selector(makeColumn:))) {
         return views >= 2;
     }
-    if (action == @selector(sizeSelectionToFit:) || action == @selector(bringToFront:) ||
-        action == @selector(sendToBack:) || action == @selector(groupInBox:) ||
-        action == @selector(groupInScrollView:) || action == @selector(alignSelectionToGrid:)) {
+    if (sel_isEqual(action, @selector(sizeSelectionToFit:)) || sel_isEqual(action, @selector(bringToFront:)) ||
+        sel_isEqual(action, @selector(sendToBack:)) || sel_isEqual(action, @selector(groupInBox:)) ||
+        sel_isEqual(action, @selector(groupInScrollView:)) || sel_isEqual(action, @selector(alignSelectionToGrid:))) {
         return views >= 1;
     }
-    if (action == @selector(makeSelectionBold:) || action == @selector(makeSelectionItalic:) ||
-        action == @selector(copySelectionFont:)) {
+    if (sel_isEqual(action, @selector(makeSelectionBold:)) || sel_isEqual(action, @selector(makeSelectionItalic:)) ||
+        sel_isEqual(action, @selector(copySelectionFont:))) {
         return [self _selectionFont] != nil;
     }
-    if (action == @selector(pasteSelectionFont:)) return gCopiedFont && [self _selectionFont] != nil;
-    if (action == @selector(alignTextLeft:) || action == @selector(alignTextCenter:) ||
-        action == @selector(alignTextRight:)) {
+    if (sel_isEqual(action, @selector(pasteSelectionFont:))) return gCopiedFont && [self _selectionFont] != nil;
+    if (sel_isEqual(action, @selector(alignTextLeft:)) || sel_isEqual(action, @selector(alignTextCenter:)) ||
+        sel_isEqual(action, @selector(alignTextRight:))) {
         return [[self _textCells] count] > 0;
     }
-    if (action == @selector(groupInSplitView:)) return views >= 2;
-    if (action == @selector(ungroup:)) {
+    if (sel_isEqual(action, @selector(groupInSplitView:))) return views >= 2;
+    if (sel_isEqual(action, @selector(ungroup:))) {
         return [selection count] == 1 && ([selection[0] isKindOfClass:[NSBox class]] ||
                                          [selection[0] isKindOfClass:[NSSplitView class]] ||
                                          ([selection[0] isKindOfClass:[NSScrollView class]] &&
                                           [document contentContainerOfView:selection[0]]));
     }
-    if (action == @selector(newSubclass:) || action == @selector(readClassFile:) ||
-        action == @selector(addImage:) || action == @selector(addSound:)) {
+    if (sel_isEqual(action, @selector(newSubclass:)) || sel_isEqual(action, @selector(readClassFile:)) ||
+        sel_isEqual(action, @selector(addImage:)) || sel_isEqual(action, @selector(addSound:))) {
         return document != nil;
     }
-    if (action == @selector(instantiateClass:) || action == @selector(createClassFiles:) ||
-        action == @selector(removeSelectedClass:)) {
+    if (sel_isEqual(action, @selector(instantiateClass:)) || sel_isEqual(action, @selector(createClassFiles:)) ||
+        sel_isEqual(action, @selector(removeSelectedClass:))) {
         return [selection count] == 1 && [selection[0] isKindOfClass:[DSClassRef class]];
     }
     return YES;

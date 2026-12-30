@@ -395,7 +395,7 @@ static void DSSetWindowsMenu(NSMenu *menu) {
 }
 
 - (BOOL)validateMenuItem:(NSMenuItem *)item {
-    if ([item action] == @selector(testInterface:)) {
+    if (sel_isEqual([item action], @selector(testInterface:))) {
         return !_testing && [DSDocument activeDocument] != nil;
     }
     return [self validateCommand:item];
