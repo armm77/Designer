@@ -144,15 +144,6 @@ static NSString *const DSToolTipHelpKey = @"NSToolTipHelpKey";
     return [GSViewTemplate class];
 }
 
-+ (void)_collectViewsOfView:(NSView *)view document:(DSDocument *)document
-                       into:(NSMutableArray *)views {
-    if (!view) return;
-    [views addObject:view];
-    for (NSView *subview in [document designSubviewsOfView:view]) {
-        [self _collectViewsOfView:subview document:document into:views];
-    }
-}
-
 + (NSData *)objectsDataForDocument:(DSDocument *)document error:(NSError **)error {
     GSNibContainer *container = [[GSNibContainer alloc] init];
     NSMutableDictionary *nameTable = [container nameTable];
@@ -161,7 +152,6 @@ static NSString *const DSToolTipHelpKey = @"NSToolTipHelpKey";
 
     // Name table: every named object; File's Owner is stored as its class.
     nameTable[DSOwnerName] = [document.owner className];
-    NSMutableArray *allViews = [NSMutableArray array];
     for (id object in [document topLevelObjects]) {
         if ([object isKindOfClass:[DSPlaceholder class]]) continue;
         NSString *name = [document nameForObject:object];
@@ -176,7 +166,6 @@ static NSString *const DSToolTipHelpKey = @"NSToolTipHelpKey";
 
         if ([object isKindOfClass:[NSWindow class]]) {
             NSView *contentView = [object contentView];
-            [self _collectViewsOfView:contentView document:document into:allViews];
             [self _addHierarchyOfView:contentView parentName:name
                              document:document into:connections];
         }
@@ -245,8 +234,9 @@ static NSString *const DSToolTipHelpKey = @"NSToolTipHelpKey";
             [container customClasses][[document nameForObject:window]] = className;
         }
     }
-    for (NSView *view in allViews) {
-        NSString *custom = [document customClassForObject:view];
+    // By their names: those inside a scroll view or a tab are not children of the design.
+    for (NSView *view in [named allValues]) {
+        NSString *custom = [view isKindOfClass:[NSView class]] ? [document customClassForObject:view] : nil;
         if (!custom) continue;
         Class templateClass = [self _templateClassForView:view];
         id t = [[templateClass alloc] initWithObject:view className:custom
